@@ -1,0 +1,40 @@
+name: SABAIDEE V33 Automated QC
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout SABAIDEE source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Verify Node.js
+        run: node --version
+
+      - name: Run SABAIDEE V33 tests
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap tests/*.test.mjs | tee qc-results.txt
+          grep -Fx '# tests 92' qc-results.txt
+          grep -Fx '# pass 92' qc-results.txt
+          grep -Fx '# fail 0' qc-results.txt
+
+      - name: QC completed
+        run: echo "SABAIDEE V33 - QC PASS 92/92"
