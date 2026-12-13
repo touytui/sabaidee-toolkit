@@ -1,0 +1,18 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {reconcileV33 as rec,atomic,sampleV33} from '../site/engine-v33.mjs';import {publicKey,signature} from '../site/validation-v33.mjs';import {verify} from '../tools/verify-v33.mjs';import {inspectTransaction} from '../site/solana-v33.mjs';
+const key='1'.repeat(32),sig='1'.repeat(64),link=`https://explorer.solana.com/tx/${sig}?cluster=devnet`,row={id:'x',asset:'SOL',decimals:9,status:'finalized',expected:'1',actual:'1'};
+const tx=()=>({slot:42,transaction:{signatures:[sig],message:{accountKeys:[{pubkey:key}],instructions:[]}},meta:{err:null,fee:5000,preBalances:[10000],postBalances:[5000],preTokenBalances:[],postTokenBalances:[],innerInstructions:[]}});
+test('empty is not clean',()=>{assert.equal(rec([]).clean,false);assert.equal(rec([]).reviewState,'NO_DATA');});
+test('clean still unverified source',()=>{assert.equal(rec([row]).clean,true);assert.equal(rec([row]).source,'USER_SUPPLIED_UNVERIFIED');});
+test('pending-only not clean',()=>assert.equal(rec([{...row,status:'pending'}]).clean,false));
+test('invalid key length',()=>{assert.equal(publicKey('1'.repeat(44)),false);assert.equal(rec([{...row,asset:'1'.repeat(44)}]).ledger.length,0);});
+test('valid keys',()=>{assert.equal(publicKey(key),true);assert.equal(publicKey(sampleV33[2].asset),true);});
+test('signature exact byte length',()=>{assert.equal(signature(sig),true);assert.equal(signature('1'.repeat(88)),false);});
+test('u64 boundary',()=>{assert.equal(atomic('18446744073709551615'),18446744073709551615n);assert.throws(()=>atomic('18446744073709551616'));});
+test('aggregate may exceed u64 without loss',()=>{const x={...row,actual:'18446744073709551615'};assert.equal(rec([x,{...x,id:'y'}]).assets[0].actual,'36893488147419103230');});
+test('cancellation still not clean',()=>{assert.equal(rec(sampleV33).assets[0].absolute,'20');assert.equal(rec(sampleV33).clean,false);});
+test('RPC parser rejects invalid signature',()=>{const t=tx();t.transaction.signatures=['1'.repeat(88)];assert.throws(()=>inspectTransaction(t));});
+test('RPC parser rejects invalid inner index',()=>{const t=tx();t.meta.innerInstructions=[{index:1,instructions:[]}];assert.throws(()=>inspectTransaction(t));});
+test('read-only verifier uses parsed finalized response',async()=>{const r=await verify([link],async(m,p)=>{if(m==='getSignatureStatuses')return {value:[{slot:42,confirmationStatus:'finalized',err:null}]};assert.equal(m,'getTransaction');assert.equal(p[1].encoding,'jsonParsed');assert.equal(p[1].commitment,'finalized');return tx();});assert.equal(r.observed,1);assert.equal(r.parsed,1);assert.equal(r.submitted,0);assert.equal(r.rows[0].report.purpose,'UNVERIFIED');});
+test('RPC outage stays unknown',async()=>{const r=await verify([link],async()=>{throw Error('network');});assert.equal(r.observed,0);assert.equal(r.rows[0].state,'UNKNOWN');});
+test('RPC parse failure distinct from observation',async()=>{const r=await verify([link],async(m)=>m==='getSignatureStatuses'?{value:[{slot:42,confirmationStatus:'finalized',err:null}]}:{...tx(),meta:{err:null}});assert.equal(r.observed,1);assert.equal(r.parsed,0);});
+test('invalid historical link never calls RPC',async()=>{const r=await verify(['https://example.com'],async()=>assert.fail());assert.equal(r.observed,0);});

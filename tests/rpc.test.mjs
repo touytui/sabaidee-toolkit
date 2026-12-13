@@ -1,0 +1,17 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {signatureFromLink,classify,rpc} from '../tools/verify-devnet.mjs';
+const sig='1'.repeat(64),link='https://explorer.solana.com/tx/'+sig+'?cluster=devnet';const status={slot:10,confirmationStatus:'finalized',err:null};const tx={slot:10,transaction:{signatures:[sig]},meta:{err:null}};
+test('valid signature link',()=>assert.equal(signatureFromLink(link),sig));
+test('reject wrong network',()=>assert.throws(()=>signatureFromLink(link.replace('devnet','mainnet'))));
+test('reject invalid signature length',()=>assert.throws(()=>signatureFromLink(link.replace(sig,'1'.repeat(65)))));
+test('reject wrong origin',()=>assert.throws(()=>signatureFromLink(link.replace('explorer.solana.com','example.com'))));
+test('single endpoint observation not full pass',()=>assert.equal(classify(sig,status,tx).state,'OBSERVED'));
+test('missing history unknown',()=>assert.equal(classify(sig,null,tx).state,'UNKNOWN'));
+test('unfinalized unknown',()=>assert.equal(classify(sig,{...status,confirmationStatus:'confirmed'},tx).state,'UNKNOWN'));
+test('slot mismatch unknown',()=>assert.equal(classify(sig,status,{...tx,slot:11}).state,'UNKNOWN'));
+test('signature mismatch unknown',()=>assert.equal(classify(sig,status,{...tx,transaction:{signatures:['bad']}}).state,'UNKNOWN'));
+test('missing metadata unknown',()=>assert.equal(classify(sig,status,{...tx,meta:null}).state,'UNKNOWN'));
+test('transaction error fails',()=>assert.equal(classify(sig,{...status,err:'err'},tx).state,'FAIL'));
+test('reject write methods',async()=>assert.rejects(rpc('sendTransaction',[],()=>{throw Error('should not call')}),/allowlist/));
+test('mocked JSON-RPC read',async()=>{const result=await rpc('getTransaction',[sig],async(url,opt)=>{assert.equal(url,'https://api.devnet.solana.com');assert.equal(JSON.parse(opt.body).method,'getTransaction');return {ok:true,json:async()=>({jsonrpc:'2.0',id:1,result:tx})};});assert.deepEqual(result,tx);});
+test('mocked rate limit rejected',async()=>assert.rejects(rpc('getTransaction',[],async()=>({ok:false,status:429})),/429/));
+test('mocked malformed response rejected',async()=>assert.rejects(rpc('getTransaction',[],async()=>({ok:true,json:async()=>({id:2,result:null})})),/Invalid/));
