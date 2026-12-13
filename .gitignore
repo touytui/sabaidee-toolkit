@@ -1,0 +1,28 @@
+# Private and sensitive files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*secret*.json
+*private-key*
+*keypair*.json
+*seed-phrase*
+private/
+internal/
+wallets/
+
+# Local evidence and reports
+evidence/*-local-qc.json
+evidence/*-devnet-attempt.json
+evidence/*-node-tests.txt
+*.log
+*.zip
+*.rar
+
+# Dependencies and temporary files
+node_modules/
+__pycache__/
+.DS_Store
+Thumbs.db
+.tmp/
