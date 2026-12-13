@@ -19,9 +19,6 @@ The supplied founder Windows test log recorded 92 passes, 0 failures. A single p
 
 The optional read-only verifier accepts public Devnet Explorer transaction links placed in `evidence/devnet-references.json`; the included list is empty for privacy. Its output is not an audit. Do not commit private data, wallet secrets, or personal reports. The browser demo requires no RPC.
 
-## License status
-
-Private review candidate. No open-source license has yet been granted; confirm rights and approve a license before public release. No implied permission to redistribute. Security review pending.
 ## License
 
 The SABAIDEE Toolkit is licensed under the MIT License.
