@@ -22,3 +22,14 @@ The optional read-only verifier accepts public Devnet Explorer transaction links
 ## License status
 
 Private review candidate. No open-source license has yet been granted; confirm rights and approve a license before public release. No implied permission to redistribute. Security review pending.
+## License
+
+The SABAIDEE Toolkit is licensed under the MIT License.
+
+Copyright (c) 2026 Soysangkhom Keola.
+
+This license applies to the Toolkit software and its associated documentation in this repository.
+
+SABAIDEE COIN and separate commercial SABAIDEE AI products are not included.
+
+Independent security review is pending. See the LICENSE file for details.
